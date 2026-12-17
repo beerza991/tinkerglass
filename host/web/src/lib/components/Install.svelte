@@ -8,9 +8,12 @@
   import { isAlpha, isCore, modMaturity, requiredIds, supportsFirmware, type Manifest } from "#core/mod/manifest.ts";
   import { device } from "#core/contract.ts";
   import { IS_DEV, PREVIEW_PR, SOURCE } from "#web/site.ts";
+  import { i18n } from "#web/i18n.svelte.ts";
   import Icon, { type IconName } from "./Icon.svelte";
   import MarketplaceInstall from "./MarketplaceInstall.svelte";
   import ExperimentalWarning from "./ExperimentalWarning.svelte";
+
+  const m = $derived(i18n.m.install);
 
   const preview = SOURCE === "preview";
 
@@ -53,14 +56,14 @@
   {#if app.legacy?.running}
     <div class="note warn">
       <Icon name="alert" />
-      <strong>The older mod framework natartos is running.</strong>
-      <span>Restart the goggles (it doesn't start by itself), then connect again.</span>
+      <strong>{m.legacyRunningTitle}</strong>
+      <span>{m.legacyRunningBody}</span>
     </div>
   {:else if app.legacy?.present}
     <div class="note plain">
       <Icon name="info" />
-      <strong>natartos{app.legacy.version ? ` ${app.legacy.version}` : ""} is on the goggles.</strong>
-      <span>Installing tinkerglass replaces it. Trying first leaves it alone.</span>
+      <strong>{m.legacyPresentTitle(app.legacy.version ?? "")}</strong>
+      <span>{m.legacyPresentBody}</span>
     </div>
   {/if}
 
@@ -71,24 +74,23 @@
   <div class="card main">
     <div class="row between head">
       <div class="stack tight">
-        <span class="eyebrow">{reinstall ? "Your mods" : "Ready to install"}</span>
-        <h2>{reinstall ? "Choose your mods" : "Install tinkerglass"} <span class="ver">{app.bundle?.meta.version ?? ""}</span></h2>
+        <span class="eyebrow">{reinstall ? m.eyebrowReinstall : m.eyebrowInstall}</span>
+        <h2>{reinstall ? m.titleReinstall : m.titleInstall} <span class="ver">{app.bundle?.meta.version ?? ""}</span></h2>
       </div>
     </div>
     <p class="muted">
       {#if preview}
-        {IS_DEV ? "This development build may be unstable." : "This is a preview of unreviewed code."} "Try" runs it until the goggles restart; nothing stays on them.
+        {IS_DEV ? m.previewDev : m.previewUnreviewed}{m.previewTrySuffix}
       {:else if reinstall}
-        The goggles' menu restarts once with the new choice. Your settings stay.
+        {m.reinstallBody}
       {:else}
-        The mods start right away and appear in the goggles' menu. They run until you switch the goggles off; you can
-        make them start by themselves afterwards.
+        {m.installBody}
       {/if}
     </p>
 
     <ul class="mods" aria-label="Mods">
-      {#each mods as m (m.manifest.id)}
-        {@const x = m.manifest}
+      {#each mods as modItem (modItem.manifest.id)}
+        {@const x = modItem.manifest}
         {@const needed = required.get(x.id)}
         {@const on = chosen.includes(x.id) || !!needed}
         <li>
@@ -97,14 +99,14 @@
             <span class="mico"><Icon name={icon(x)} size={22} /></span>
             <span class="body">
               <span class="name"><strong>{x.name}</strong>
-                {#if x.default}<span class="pill accent">Recommended</span>{/if}
+                {#if x.default}<span class="pill accent">{m.recommended}</span>{/if}
                 {#if modMaturity(x) !== "stable"}<span class="pill warn">{modMaturity(x).toUpperCase()}</span>{/if}</span>
               <span class="muted small">{x.summary}</span>
-              {#if needed}<span class="small">Required by {needed}: installed with it.</span>{/if}
+              {#if needed}<span class="small">{m.requiredBy(needed)}</span>{/if}
               {#if x.schema === 3 && (!app.fw?.version || !supportsFirmware(x, device.platform, app.fw.version))}
-                <span class="small warn">Requires platform / firmware: {Object.entries(x.platforms).map(([platform, range]) => `${platform} ${range}`).join(", ")}.</span>
+                <span class="small warn">{m.requiresPlatform(Object.entries(x.platforms).map(([platform, range]) => `${platform} ${range}`).join(", "))}</span>
               {:else if x.schema === 2 && x.firmware && app.fw?.status === "supported" && app.fw.version && !x.firmware.includes(app.fw.version)}
-                <span class="small warn">Tested on firmware {x.firmware.join(", ")} only.</span>
+                <span class="small warn">{m.testedFirmware(x.firmware.join(", "))}</span>
               {/if}
             </span>
             <span class="tick" aria-hidden="true"><Icon name="check" size={16} /></span>
@@ -115,8 +117,7 @@
 
     {#if hidden}
       <p class="muted small" data-testid="hidden-selection">
-        {hidden} chosen alpha mod{hidden === 1 ? " is" : "s are"} not listed while Developer mode is off, and
-        {hidden === 1 ? "is" : "are"} installed with the rest.
+        {m.hiddenAlpha(hidden)}
       </p>
     {/if}
 
@@ -124,18 +125,18 @@
     {#if !app.legacy?.running}
     <div class="row actions">
       <button class="primary big" onclick={() => go(false)} disabled={blocked}>
-        <Icon name="download" /> {reinstall ? `Install ${selected} mod${selected === 1 ? "" : "s"}` : "Install"}
+        <Icon name="download" /> {reinstall ? m.installN(selected) : m.installBtn}
       </button>
-      {#if reinstall}<button class="ghost" onclick={() => { app.screen = "overview"; void goto(resolve("/app")); }} disabled={!!app.busy}>Cancel</button>{/if}
+      {#if reinstall}<button class="ghost" onclick={() => { app.screen = "overview"; void goto(resolve("/app")); }} disabled={!!app.busy}>{m.cancel}</button>{/if}
       <!-- not when installed (outside previews): a try would hide the installed mods until the next restart -->
-      {#if !reinstall || preview}<button class="big ghost" onclick={() => go(true)} disabled={blocked}>Just try it (until restart)</button>{/if}
+      {#if !reinstall || preview}<button class="big ghost" onclick={() => go(true)} disabled={blocked}>{m.tryBtn}</button>{/if}
     </div>
     {/if}
-    <p class="small muted">{selected - hidden} of {mods.length} selected. The display and menu services come with every install.</p>
+    <p class="small muted">{m.selectedCount(selected - hidden, mods.length)}</p>
   </div>
 
   {#if app.lines.length}
-    <details class="small"><summary>Connection details</summary><pre class="log">{app.lines.join("\n")}</pre></details>
+    <details class="small"><summary>{m.connDetails}</summary><pre class="log">{app.lines.join("\n")}</pre></details>
   {/if}
 </div>
 {/if}

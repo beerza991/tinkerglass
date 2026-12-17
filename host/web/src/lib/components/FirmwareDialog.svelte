@@ -2,29 +2,28 @@
   // The explicit "yes" for an untested firmware: at connect (before ADB is enabled over DUML)
   // or, when the connection came without that question, before the first install.
   import { app } from "#web/app.svelte.ts";
+  import { i18n } from "#web/i18n.svelte.ts";
   import Icon from "./Icon.svelte";
   const q = $derived(app.fwQuestion!);
+  const m = $derived(i18n.m.fwDialog);
 </script>
 
 <div class="scrim" role="presentation">
   <div class="card dialog" role="alertdialog" aria-labelledby="fw-title" aria-describedby="fw-body" aria-modal="true">
     <span class="ico"><Icon name="alert" size={28} /></span>
-    <h2 id="fw-title">{q.fw.version ? `Firmware ${q.fw.version} is not tested` : "This firmware could not be identified"}</h2>
+    <h2 id="fw-title">{q.fw.version ? m.untestedTitle(q.fw.version) : m.unknownTitle}</h2>
     <div id="fw-body" class="stack tight">
-      <p>
-        tinkerglass is tested on firmware <strong>{q.fw.latest}</strong> only. On other versions the mods can crash the
-        goggles' menu (it comes back by itself), and parts may not work.
-      </p>
-      <p><strong>The safe choice:</strong> update the goggles to {q.fw.latest} with DJI Fly, then come back.</p>
+      <p>{m.body(q.fw.latest)}</p>
+      <p><strong>{m.safeLabel}</strong> {m.safeChoice(q.fw.latest)}</p>
       {#if q.when === "connect"}
-        <p class="small muted">Continuing only turns on the goggles' developer access over USB; nothing else changes until you install.</p>
+        <p class="small muted">{m.connectHint}</p>
       {:else}
-        <p class="small muted">If the mods misbehave, switching the goggles off and on again brings back their normal menu.</p>
+        <p class="small muted">{m.installHint}</p>
       {/if}
     </div>
     <div class="row">
-      <button class="primary" onclick={() => app.answerFirmware(false)}>Stop here</button>
-      <button class="danger" onclick={() => app.answerFirmware(true)}>{q.when === "connect" ? "Continue anyway" : "Install anyway"}</button>
+      <button class="primary" onclick={() => app.answerFirmware(false)}>{m.stopHere}</button>
+      <button class="danger" onclick={() => app.answerFirmware(true)}>{q.when === "connect" ? m.continueAnyway : m.installAnyway}</button>
     </div>
   </div>
 </div>

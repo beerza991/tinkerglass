@@ -6,7 +6,10 @@
   import { resolve } from "$app/paths";
   import { app } from "#web/app.svelte.ts";
   import { bootStartNote, bootStartPause, lastBoot, stateUnreadable } from "#core/bootstart.ts";
+  import { i18n } from "#web/i18n.svelte.ts";
   import Icon from "./Icon.svelte";
+
+  const m = $derived(i18n.m.bootStart);
 
   const note = bootStartNote("here");
   const s = $derived(app.status);
@@ -26,11 +29,11 @@
     <div class="title">
       <span class="ico"><Icon name="power" size={22} /></span>
       <div class="stack tight">
-        <h3>Temporary install</h3>
-        <span class="small muted">It runs until the goggles restart. Install it to keep it; then it can also start at power-on.</span>
+        <h3>{m.tempTitle}</h3>
+        <span class="small muted">{m.tempBody}</span>
       </div>
     </div>
-    <button class="primary" onclick={keep} disabled={!!app.busy}><Icon name="download" size={18} /> Install to keep it</button>
+    <button class="primary" onclick={keep} disabled={!!app.busy}><Icon name="download" size={18} /> {m.installKeep}</button>
   </div>
 </div>
 {:else}
@@ -39,19 +42,19 @@
     <div class="title">
       <span class="ico"><Icon name="power" size={22} /></span>
       <div class="stack tight">
-        <h3>Start at power-on</h3>
+        <h3>{m.title}</h3>
         <span class="small muted">
-          {#if bs === "unavailable"}Not possible on firmware {app.fw?.version ?? "unknown"}: start the mods from this app after each power-on.
-          {:else if bs === "on"}On: {note.what.replace(/^The mods/, "the mods")}
-          {:else if bs === "unknown"}Unknown: the goggles don't let this connection read it ({stateUnreadable(s)}).
-          {:else if bs === "paused"}Turned itself off. It stays off until you turn it on again.
-          {:else}Off: after a power-off the goggles start as usual, without mods, until you start them here.{/if}
+          {#if bs === "unavailable"}{m.unavailable(app.fw?.version ?? i18n.m.overview.unknown)}
+          {:else if bs === "on"}{i18n.m.overview.on}: {note.what.replace(/^The mods/, "the mods")}
+          {:else if bs === "unknown"}{m.unknownState(stateUnreadable(s) ?? "")}
+          {:else if bs === "paused"}{m.pausedShort}
+          {:else}{m.offBody}{/if}
         </span>
       </div>
     </div>
     {#if bs !== "unavailable" && bs !== "unknown"}
       <label class="switch">
-        <span class="sr">Start automatically at power-on</span>
+        <span class="sr">{m.srSwitch}</span>
         <input type="checkbox" role="switch" id="boot-start" checked={bs === "on"} disabled={!!app.busy && !(app.finalCheck && bs === "on")}
           onchange={(e) => app.bootStart(e.currentTarget.checked)} />
       </label>
@@ -61,9 +64,9 @@
   {#if bs === "paused"}
     <div class="note warn">
       <Icon name="alert" />
-      <strong>It turned itself off: {pause}.</strong>
-      <span>Turn it on again when you have checked that the mods run fine.</span>
-      <div><button class="primary" onclick={() => app.bootStart(true)} disabled={!!app.busy}>Turn on again</button></div>
+      <strong>{m.pausedBanner(pause ?? "")}</strong>
+      <span>{m.pausedHint}</span>
+      <div><button class="primary" onclick={() => app.bootStart(true)} disabled={!!app.busy}>{m.turnOnAgain}</button></div>
     </div>
   {/if}
 
@@ -71,16 +74,16 @@
     {#if lb || (s?.armed && s.attempts > 0)}
       <div class="facts">
         {#if lb}
-          <div><span class="k">Last boot</span><span class="v"><span class="pill {lb.tone}">{lb.text}</span>{#if lb.at}<span class="small muted">{fmt(lb.at)}</span>{/if}</span></div>
+          <div><span class="k">{m.lastBoot}</span><span class="v"><span class="pill {lb.tone}">{lb.text}</span>{#if lb.at}<span class="small muted">{fmt(lb.at)}</span>{/if}</span></div>
         {/if}
         {#if s?.armed && s.attempts > 0}
-          <div><span class="k">Failed starts</span><span class="v"><strong>{s.attempts}</strong><span class="small muted">of {s.attempts_max} before it pauses</span></span></div>
+          <div><span class="k">{m.failedStarts}</span><span class="v"><strong>{s.attempts}</strong><span class="small muted">{m.ofBeforePause(s.attempts_max)}</span></span></div>
         {/if}
       </div>
     {/if}
 
     <button class="link small" onclick={() => (more = !more)} aria-expanded={more}>
-      {more ? "Hide the details" : "When does it turn itself off?"}
+      {more ? m.hideDetails : m.whenTurnsOff}
     </button>
     {#if more}
       <div class="rules">

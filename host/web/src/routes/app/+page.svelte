@@ -9,6 +9,9 @@
   import MarketplaceInstall from "#web/components/MarketplaceInstall.svelte";
   import Overview from "#web/components/Overview.svelte";
   import Working from "#web/components/Working.svelte";
+  import { i18n } from "#web/i18n.svelte.ts";
+
+  const m = $derived(i18n.m.appPage);
 
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
   const webusb = typeof navigator !== "undefined" && "usb" in navigator && window.isSecureContext;
@@ -33,7 +36,7 @@
   });
 </script>
 
-<svelte:head><title>tinkerglass — app</title></svelte:head>
+<svelte:head><title>{m.pageTitle}</title></svelte:head>
 
 <svelte:document onpointerdowncapture={blockedPress} />
 
@@ -47,26 +50,21 @@
     <div class="stack unsupported">
       <span class="ico bad"><Icon name="unlink" size={24} /></span>
       {#if ios}
-        <h1>iPhone and iPad can't connect to the goggles</h1>
-        <p class="lead">Apple lets no browser on iOS or iPadOS talk to USB devices (WebUSB), not even Chrome or Edge there.</p>
+        <h1>{m.iosTitle}</h1>
+        <p class="lead">{m.iosLead}</p>
       {:else if typeof window !== "undefined" && !window.isSecureContext}
-        <h1>Open this page over https</h1>
-        <p class="lead">Browsers allow USB access only on secure pages (https, or localhost).</p>
+        <h1>{m.httpsTitle}</h1>
+        <p class="lead">{m.httpsLead}</p>
       {:else}
-        <h1>This browser can't talk to USB devices</h1>
-        <p class="lead">tinkerglass connects to the goggles over USB from the page, and that needs WebUSB. Only Chromium-based
-          browsers have it; Firefox and Safari don't.</p>
+        <h1>{m.noWebusbTitle}</h1>
+        <p class="lead">{m.noWebusbLead}</p>
       {/if}
 
-      <h2>Easiest: another browser</h2>
-      <p class="muted">Open this page in <strong>Chrome</strong>, <strong>Edge</strong>, Brave or Opera on a Windows, macOS or Linux
-        computer, or in Chrome on an Android phone, plug in the goggles and click Connect. Nothing needs installing.</p>
+      <h2>{m.easiestTitle}</h2>
+      <p class="muted">{m.easiestText}</p>
 
-      <h2>No such browser? Install with the command line</h2>
-      <p class="muted">The same install is available as a command, <code>tg</code>, from the
-        <a href="https://github.com/tinkerglass-org/tinkerglass">source repository</a>. You need
-        <a href="https://nodejs.org">Node.js</a> 24 or newer, <a href="https://pnpm.io">pnpm</a>, git and Android's
-        <code>adb</code> on a computer:</p>
+      <h2>{m.cliTitle}</h2>
+      <p class="muted">{m.cliText}</p>
       <pre class="cmd">git clone https://github.com/tinkerglass-org/tinkerglass
 cd tinkerglass
 pnpm install

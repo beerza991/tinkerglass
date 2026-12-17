@@ -5,7 +5,10 @@
   import { onDestroy } from "svelte";
   import { app } from "#web/app.svelte.ts";
   import { STEPS, estimate, formatRemaining } from "#web/progress.ts";
+  import { i18n } from "#web/i18n.svelte.ts";
   import Icon from "./Icon.svelte";
+
+  const m = $derived(i18n.m.working);
 
   /** compact: in the overview (restart, applying settings); slim: a small box while the final
    *  health check of an install runs behind the overview */
@@ -23,7 +26,7 @@
   const left = $derived(formatRemaining(est?.remainingS ?? null));
   const R = 52, C = 2 * Math.PI * R;
   let showLog = $state(false);
-  const verb = $derived(({ try: "Trying", update: "Updating", downgrade: "Downgrading", install: "Installing", restart: "Restarting", save: "Applying" } as const)[app.op?.kind ?? "install"]);
+  const verb = $derived(m.verbs[app.op?.kind ?? "install"]);
 
   // a press on a control this operation disabled (app.nudges): the progress and its time left
   // flash twice
@@ -43,10 +46,10 @@
 {#if tl && est && slim}
   <div class="slim" role="status" bind:this={box}>
     <span class="spin"></span>
-    <strong>Making sure the mods stay up</strong>
-    <span class="time" bind:this={time}>{left ? `about ${left} left` : "estimating…"}</span>
+    <strong>{m.makingSure}</strong>
+    <span class="time" bind:this={time}>{left ? m.aboutLeft(left) : m.estimating}</span>
     <span class="bar-s"><span style="width: {Math.round(fraction * 100)}%"></span></span>
-    <span class="why">The buttons unlock when this is done. If a mod crashes before then, {app.op?.kind === "update" || app.op?.kind === "downgrade" ? "the previous version comes back by itself" : "the goggles go back to their normal menu"}.</span>
+    <span class="why">{app.op?.kind === "update" || app.op?.kind === "downgrade" ? m.slimWhyRollback : m.slimWhyStock}</span>
   </div>
 {:else if tl && est}
   <div class="working card" class:compact aria-busy="true" bind:this={card}>
@@ -58,15 +61,15 @@
       </svg>
       <div class="center">
         <span class="pct">{Math.round(fraction * 100)}<small>%</small></span>
-        <span class="left">{left ? `about ${left} left` : "estimating…"}</span>
+        <span class="left">{left ? m.aboutLeft(left) : m.estimating}</span>
       </div>
     </div>
 
     <div class="side">
       <div class="stack tight">
         <span class="eyebrow">{verb}</span>
-        <h2>{app.op?.title ?? app.busy ?? "Working"}…</h2>
-        {#if !compact}<p class="muted small">Keep the goggles plugged in. Their screen goes dark for a moment while the menu restarts.</p>{/if}
+        <h2>{app.op?.title ?? app.busy ?? m.workingFallback}…</h2>
+        {#if !compact}<p class="muted small">{m.keepPluggedIn}</p>{/if}
       </div>
       <ol class="steps">
         {#each steps as s (s.key)}
@@ -92,7 +95,7 @@
       </ol>
       {#if !compact}
         <div>
-          <button class="link small" onclick={() => (showLog = !showLog)} aria-expanded={showLog}>{showLog ? "Hide" : "Show"} details</button>
+          <button class="link small" onclick={() => (showLog = !showLog)} aria-expanded={showLog}>{showLog ? m.hideDetails : m.showDetails}</button>
         </div>
         {#if showLog}<pre class="log">{app.lines.slice(-30).join("\n")}</pre>{/if}
       {/if}

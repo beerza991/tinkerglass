@@ -1,7 +1,10 @@
 <script lang="ts">
   // Why the browser could not claim the goggles' USB interface, and what to do about it.
   import { app } from "#web/app.svelte.ts";
+  import { i18n } from "#web/i18n.svelte.ts";
   import Icon from "./Icon.svelte";
+
+  const m = $derived(i18n.m.usbClaim);
 
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
   const mobile = /iPhone|iPad|iPod|Android/.test(ua);
@@ -12,7 +15,7 @@
 
 <div class="note bad" role="alert" bind:this={note}>
   <Icon name="alert" />
-  <strong>Could not access the goggles over USB</strong>
+  <strong>{m.title}</strong>
   {#if app.claimError}<span class="small muted">{app.claimError}</span>{/if}
   <ul class="claim-list small">
     {#if !mobile}
@@ -23,10 +26,10 @@
         <pre class="cmd">echo 'SUBSYSTEM=="usb", ATTR&#123;idVendor&#125;=="2ca3", MODE="0660", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/51-dji-goggles.rules
 sudo udevadm control --reload</pre></li>
     {:else}
-      <li>Another app on this phone may be holding the USB connection, or USB access was denied. Unplug and replug the goggles and try again.</li>
+      <li>{m.mobileBody}</li>
     {/if}
   </ul>
-  <div><button class="link" onclick={() => (app.claimError = null)}>Dismiss</button></div>
+  <div><button class="link" onclick={() => (app.claimError = null)}>{m.dismiss}</button></div>
 </div>
 
 <style>

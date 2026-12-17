@@ -8,15 +8,18 @@
   import UpdateNotice from "#web/components/UpdateNotice.svelte";
   import { connection } from "#web/connection.svelte.ts";
   import { firmwareWarning } from "#web/firmware.ts";
+  import { i18n } from "#web/i18n.svelte.ts";
   import { COLORS, DARK } from "#web/pwa.ts";
   import { DISCORD_URL, IS_DEV, PREVIEW_PR, PREVIEW_TITLE, PREVIEW_URL, REPO_URL, SITE_URL, SOURCE, VERSION } from "#web/site.ts";
   import { updates } from "#web/update.svelte.ts";
   let { children } = $props();
 
   onMount(() => {
+    i18n.init();
     updates.idle = () => !app.dev && !app.busy;   // nothing connected, nothing running: a switch costs nothing
     void updates.start();
   });
+  const m = $derived(i18n.m);
   // phones: the firmware warning stays on screen, its explanation opens on a tap
   let explain = $state(typeof matchMedia === "undefined" || matchMedia("(min-width: 600px)").matches);
   const fwWarn = $derived(firmwareWarning(connection.fw, connection.connected, connection.enforcing));
@@ -38,19 +41,19 @@
       <div class="wrap">
         <div class="pv-top"><Icon name="alert" size={18} /><span class="pv-head">
           {#if IS_DEV}
-            <strong>Development build: latest main branch, not a release.</strong>
+            <strong>{m.banner.devBuild}</strong>
           {:else}
-            <strong>Unchecked code: a preview of
-              {#if PREVIEW_URL}<a href={PREVIEW_URL} target="_blank" rel="noopener">pull request #{PREVIEW_PR}</a>{:else}a pull request{PREVIEW_PR ? ` (#${PREVIEW_PR})` : ""}{/if}.</strong>
+            <strong>{m.banner.prPreview}
+              {#if PREVIEW_URL}<a href={PREVIEW_URL} target="_blank" rel="noopener">{m.banner.prNumber(PREVIEW_PR ?? "")}</a>{:else}{PREVIEW_PR ? m.banner.prNumber(PREVIEW_PR) : m.banner.prFallback}{/if}.</strong>
             {#if PREVIEW_TITLE}<span class="pv-title" title={PREVIEW_TITLE}>{PREVIEW_TITLE}</span>{/if}
           {/if}
         </span></div>
         {#if IS_DEV}
-          <span class="pv-body">This build may be unstable; use <a href={SITE_URL}>tinkerglass.org</a> for normal use. "Try" runs it until the goggles restart.</span>
+          <span class="pv-body">{m.banner.devBodyBefore}<a href={SITE_URL}>tinkerglass.org</a>{m.banner.devBodyAfter}</span>
           <!-- Temporary notice during the mod marketplace rollout; remove once settled. -->
-          <span class="pv-body pv-note"><strong>Temporary notice:</strong> Expect occasional issues and breakage here while the mod marketplace is being rolled out. The current state is already on <a href={SITE_URL}>tinkerglass.org</a>, so please use that instead.</span>
+          <span class="pv-body pv-note"><strong>{m.banner.tempNoticeTitle}</strong> {m.banner.tempNoticeBefore}<a href={SITE_URL}>tinkerglass.org</a>{m.banner.tempNoticeAfter}</span>
         {:else}
-          <span class="pv-body">Nobody has reviewed it yet. Use it only if you trust the change. "Try" runs it until the goggles restart.</span>
+          <span class="pv-body">{m.banner.prBody}</span>
         {/if}
       </div>
     </div>
@@ -58,7 +61,7 @@
   {#if fwWarn}
     <div class="fw" role="alert" data-testid="fw-warning">
       <details class="wrap fw-in" bind:open={explain}>
-        <summary><Icon name="alert" size={24} /><strong>{fwWarn.title}: mods may not work</strong><span class="why">Why?</span></summary>
+        <summary><Icon name="alert" size={24} /><strong>{fwWarn.title}{m.banner.fwSuffix}</strong><span class="why">{m.banner.why}</span></summary>
         <span>{fwWarn.body}</span>
       </details>
     </div>
@@ -76,12 +79,15 @@
          while you are in it, and a green dot on its corner says the mods run (the dot is out of
          the layout flow, so the header never changes size or moves) -->
     <a class="app" href={resolve("/app")} aria-current={here("/app/") || here("/app/install/")}>
-      <Icon name={connection.connected ? "monitor" : "plug"} size={18} /> App
-      {#if running}<span class="dot live" title="The mods are running"></span><span class="sr">(the mods are running)</span>{/if}
+      <Icon name={connection.connected ? "monitor" : "plug"} size={18} /> {m.nav.app}
+      {#if running}<span class="dot live" title={m.nav.runningTitle}></span><span class="sr">{m.nav.runningSr}</span>{/if}
     </a>
     <nav class="row">
-      <a href={resolve("/mods")} aria-current={here("/mods/")}>Mods</a>
-      <a class="hide-xs" href={resolve("/about")} aria-current={here("/about/")}>About</a>
+      <a href={resolve("/mods")} aria-current={here("/mods/")}>{m.nav.mods}</a>
+      <a class="hide-xs" href={resolve("/about")} aria-current={here("/about/")}>{m.nav.about}</a>
+      <button type="button" class="lang-btn" onclick={() => i18n.toggle()} aria-label={m.langAria} title={m.langAria}>
+        {i18n.locale === "th" ? "EN" : "ไทย"}
+      </button>
     </nav>
   </div>
 </header>
@@ -94,32 +100,32 @@
       <div class="col">
         <h3>tinkerglass</h3>
         <ul>
-          <li><a href={resolve("/app")}>App</a></li>
-          <li><a href={resolve("/mods")}>Mods</a></li>
-          <li><a href={resolve("/about")}>About, credits and licenses</a></li>
+          <li><a href={resolve("/app")}>{m.nav.app}</a></li>
+          <li><a href={resolve("/mods")}>{m.nav.mods}</a></li>
+          <li><a href={resolve("/about")}>{m.footer.aboutLink}</a></li>
         </ul>
       </div>
       <div class="col">
-        <h3>Source</h3>
+        <h3>{m.footer.source}</h3>
         <ul>
-          <li><a href={REPO_URL}>tinkerglass <span class="muted">· Mods, App, CLI</span></a></li>
-          <li><a href="https://github.com/tinkerglass-org/eyepiece-pc">eyepiece-pc <span class="muted">· The PC side of PC Display</span></a></li>
+          <li><a href={REPO_URL}>tinkerglass <span class="muted">{m.footer.sourceMain}</span></a></li>
+          <li><a href="https://github.com/tinkerglass-org/eyepiece-pc">eyepiece-pc <span class="muted">{m.footer.sourceEyepiece}</span></a></li>
         </ul>
       </div>
       <div class="col">
-        <h3>Community</h3>
+        <h3>{m.footer.community}</h3>
         <ul>
-          <li><a class="ext" href={DISCORD_URL}><Icon name="discord" size={16} /> Discord <span class="muted">· Chat and help</span></a></li>
-          <li><a class="ext" href="{REPO_URL}/issues"><Icon name="github" size={16} /> Issues <span class="muted">· Report a problem</span></a></li>
+          <li><a class="ext" href={DISCORD_URL}><Icon name="discord" size={16} /> Discord <span class="muted">{m.footer.discordDesc}</span></a></li>
+          <li><a class="ext" href="{REPO_URL}/issues"><Icon name="github" size={16} /> Issues <span class="muted">{m.footer.issuesDesc}</span></a></li>
         </ul>
       </div>
     </div>
     <!-- toolya's attribution must stay in the footer (its AGPL section 7(b) term, see NOTICE) -->
     <p class="fine muted">
       <span>
-        tinkerglass {VERSION} is <a class="plain" href="{REPO_URL}/blob/main/LICENSE">free software</a>, based on
-        toolya - <a class="plain" href="https://toolya.dev">https://toolya.dev</a> and <a class="plain" href="https://github.com/grom-labs/natartos">natartos</a>,
-        not affiliated with, authorized, or endorsed by DJI. No tracking.
+        tinkerglass {VERSION} is <a class="plain" href="{REPO_URL}/blob/main/LICENSE">{m.footer.freeSoftware}</a>, {m.footer.basedOn}
+        toolya - <a class="plain" href="https://toolya.dev">https://toolya.dev</a> {m.footer.and} <a class="plain" href="https://github.com/grom-labs/natartos">natartos</a>,
+        {m.footer.notAffiliated}
       </span>
     </p>
   </div>
@@ -157,6 +163,8 @@
   nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 8px; transition: background-color 0.15s, color 0.15s; }
   nav a:hover { color: var(--ink); background: var(--accent-soft); }
   nav a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+  .lang-btn { color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-weight: 650; font-size: 13px; cursor: pointer; transition: background-color 0.15s, color 0.15s, border-color 0.15s; min-height: auto; }
+  .lang-btn:hover { color: var(--ink); background: var(--accent-soft); border-color: var(--accent); }
   .app { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 10px 26px; border-radius: 999px; font-weight: 720; font-size: 16px; text-decoration: none;
     background: var(--accent) var(--grad); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), var(--glow);
     transition: box-shadow 0.2s, transform 0.15s, filter 0.15s; }

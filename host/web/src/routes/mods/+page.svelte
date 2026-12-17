@@ -2,6 +2,9 @@
   import { onMount } from "svelte";
   import { app, localModIds, localMods } from "#web/app.svelte.ts";
   import ModCatalog from "#web/components/ModCatalog.svelte";
+  import { i18n } from "#web/i18n.svelte.ts";
+
+  const m = $derived(i18n.m.modsPage);
 
   let localError = $state("");
   const locals = $derived(
@@ -26,13 +29,13 @@
   });
 </script>
 
-<svelte:head><title>tinkerglass — mods</title></svelte:head>
+<svelte:head><title>{m.pageTitle}</title></svelte:head>
 
 <section class="wrap stack page">
-  <h1>Mods</h1>
+  <h1>{m.title}</h1>
   {#if localError}<div>
-      <p role="alert">Local mod details: {localError}</p>
-      <button onclick={loadLocalMods}>Retry</button>
+      <p role="alert">{m.localError(localError)}</p>
+      <button onclick={loadLocalMods}>{m.retry}</button>
     </div>{/if}
   <ModCatalog {locals} browseAllWhenDisconnected />
 </section>

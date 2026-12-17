@@ -1,75 +1,45 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
+  import { asset, resolve } from "$app/paths";
   import Icon, { type IconName } from "#web/components/Icon.svelte";
+  import { i18n } from "#web/i18n.svelte.ts";
   import { DISCORD_URL, REPO_URL } from "#web/site.ts";
   import firmware from "../../../../contract/firmware.json";
 
-  const features: { icon: IconName; title: string; text: string }[] = [
-    { icon: "monitor", title: "PC Display", text: "Use the goggles as a monitor for your computer, with head tracking." },
-    { icon: "image", title: "Your own home screen", text: "Put a picture of your choice, or one of the built-in looks, behind the menu." },
-    { icon: "sparkle", title: "More to come", text: "Each mod adds an entry to the goggles' own menus. Settings live on the goggles." },
-  ];
-  const safety: { icon: IconName; title: string; text: string }[] = [
-    { icon: "shield", title: "Never touches the system", text: "tinkerglass adds its own files next to DJI's software and changes none of DJI's." },
-    { icon: "refresh", title: "Falls back by itself", text: "If a mod crashes, the goggles return to their normal menu and the app tells you which mod it was." },
-    { icon: "power", title: "You decide what stays", text: "Mods run until you power off. Starting them automatically is a separate switch, and it turns itself off when something looks wrong." },
-    { icon: "trash", title: "Removable in one click", text: "Uninstall puts the goggles back as they were. Your settings can be kept for later." },
-  ];
+  const m = $derived(i18n.m.home);
 </script>
 
 <svelte:head>
-  <title>tinkerglass — mods for DJI Goggles 3</title>
-  <meta name="description" content="Install and manage mods on DJI Goggles 3 from the browser: PC Display, custom backgrounds and more." />
+  <title>{m.pageTitle}</title>
+  <meta name="description" content={m.metaDesc} />
 </svelte:head>
 
 <section class="hero">
   <div class="wrap hero-in">
     <div class="copy">
-      <span class="eyebrow">For DJI Goggles 3 · firmware {firmware.latest}</span>
-      <h1>Mods for your goggles, <span class="grad-text">installed from the browser.</span></h1>
-      <p class="lede">
-        Plug the goggles in, click Install, and find new entries in their menu. Nothing to download,
-        no account, and everything can be removed again.
-      </p>
+      <span class="eyebrow">{m.eyebrow(firmware.latest)}</span>
+      <h1>{m.heroTitleBefore}<span class="grad-text">{m.heroTitleGrad}</span></h1>
+      <p class="lede">{m.heroLede}</p>
       <div class="row cta">
-        <a class="btn primary big" href={resolve("/app")}><Icon name="plug" /> Open the app</a>
-        <a class="btn big" href={resolve("/mods")}>See the mods</a>
+        <a class="btn primary big" href={resolve("/app")}><Icon name="plug" /> {m.openApp}</a>
+        <a class="btn big" href={resolve("/mods")}>{m.seeMods}</a>
       </div>
-      <p class="small muted">Works in Chrome or Edge on a computer, and Chrome on Android. Free and
-        <a href={REPO_URL}>open source</a>.</p>
+      <p class="small muted">{m.worksIn}
+        <a href={REPO_URL}>{m.openSource}</a>.</p>
     </div>
-    <div class="art" aria-hidden="true">
-      <svg viewBox="0 0 360 260" width="100%">
-        <defs>
-          <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="var(--accent)" />
-            <stop offset="1" stop-color="var(--accent-2)" stop-opacity="0.85" />
-          </linearGradient>
-        </defs>
-        <rect x="18" y="58" width="324" height="140" rx="58" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="2" />
-        <path d="M150 198c8-16 18-24 30-24s22 8 30 24" fill="var(--bg)" stroke="var(--line-strong)" stroke-width="2" />
-        <rect class="lens" x="44" y="82" width="120" height="92" rx="40" fill="url(#lens)" />
-        <rect class="lens" x="196" y="82" width="120" height="92" rx="40" fill="url(#lens)" />
-        <g fill="var(--accent-ink)" opacity="0.95">
-          <rect x="70" y="106" width="68" height="8" rx="4" />
-          <rect x="70" y="122" width="48" height="8" rx="4" opacity="0.7" />
-          <rect x="70" y="138" width="58" height="8" rx="4" opacity="0.5" />
-        </g>
-        <circle class="ring" cx="256" cy="128" r="22" fill="none" stroke="var(--accent-ink)" stroke-width="6" />
-        <circle cx="256" cy="128" r="8" fill="var(--accent-ink)" />
-        <rect x="170" y="20" width="20" height="40" rx="6" fill="var(--surface-2)" stroke="var(--line-strong)" stroke-width="2" />
-        <path d="M180 20V6" stroke="var(--line-strong)" stroke-width="4" stroke-linecap="round" />
-      </svg>
+    <div class="art">
+      <div class="art-frame">
+        <img src={asset("filmfly-drone.jpg")} alt="FILMFLY THAILAND — FILMFLY DRONE #BeerZaFPV" />
+      </div>
     </div>
   </div>
 </section>
 
 <section class="wrap block">
-  <h2>What you get</h2>
+  <h2>{m.whatYouGet}</h2>
   <div class="grid three">
-    {#each features as f (f.title)}
+    {#each m.features as f (f.title)}
       <div class="card feature">
-        <span class="ico"><Icon name={f.icon} size={22} /></span>
+        <span class="ico"><Icon name={f.icon as IconName} size={22} /></span>
         <h3>{f.title}</h3>
         <p class="muted">{f.text}</p>
       </div>
@@ -78,20 +48,20 @@
 </section>
 
 <section class="wrap block">
-  <h2>Three steps</h2>
+  <h2>{m.threeSteps}</h2>
   <ol class="steps">
-    <li><span class="n">1</span><div><h3>Connect</h3><p class="muted">Switch the goggles on and plug them in with a USB-C cable.</p></div></li>
-    <li><span class="n">2</span><div><h3>Install</h3><p class="muted">Pick your mods (the good ones are already ticked) and click Install. It takes about a minute.</p></div></li>
-    <li><span class="n">3</span><div><h3>Use</h3><p class="muted">The mods are in the goggles' menu. Want them after every power-on too? One switch.</p></div></li>
+    {#each m.steps as s, i (s.title)}
+      <li><span class="n">{i + 1}</span><div><h3>{s.title}</h3><p class="muted">{s.text}</p></div></li>
+    {/each}
   </ol>
 </section>
 
 <section class="wrap block">
-  <h2>Built to be safe</h2>
+  <h2>{m.builtSafe}</h2>
   <div class="grid two">
-    {#each safety as f (f.title)}
+    {#each m.safety as f (f.title)}
       <div class="safe">
-        <span class="ico"><Icon name={f.icon} size={20} /></span>
+        <span class="ico"><Icon name={f.icon as IconName} size={20} /></span>
         <div><h3>{f.title}</h3><p class="muted">{f.text}</p></div>
       </div>
     {/each}
@@ -101,12 +71,11 @@
 <section class="wrap block">
   <div class="card community">
     <div>
-      <h2>Join the community</h2>
-      <p class="muted">Questions, ideas for the next mod, or something you built: talk to the people who make
-        tinkerglass and use it. Found a bug? Open an issue on GitHub.</p>
+      <h2>{m.joinCommunity}</h2>
+      <p class="muted">{m.communityText}</p>
     </div>
     <div class="row cta">
-      <a class="btn primary big" href={DISCORD_URL}><Icon name="discord" /> Join the Discord</a>
+      <a class="btn primary big" href={DISCORD_URL}><Icon name="discord" /> {m.joinDiscord}</a>
       <a class="btn big" href={REPO_URL}><Icon name="github" /> GitHub</a>
     </div>
   </div>
@@ -114,18 +83,14 @@
 
 <section class="wrap block">
   <div class="card need">
-    <h3>What you need</h3>
+    <h3>{m.whatYouNeed}</h3>
     <ul>
-      <li>DJI Goggles 3 with firmware {firmware.latest} (update with DJI Fly first)</li>
-      <li>Chrome or Edge on a computer, or Chrome on Android, and a USB-C cable. iPhone and iPad can't connect (iOS has no WebUSB).</li>
-      <li>On Windows: the WinUSB driver for the goggles' <b>BULK Interface (Interface 4)</b>, once (<a href="https://zadig.akeo.ie">Zadig</a>)</li>
+      <li>{m.needFw(firmware.latest)}</li>
+      <li>{m.needBrowser}</li>
+      <li>{m.needWinBefore}<b>{m.needWinBold}</b>{m.needWinAfter} (<a href="https://zadig.akeo.ie">Zadig</a>)</li>
     </ul>
   </div>
-  <p class="small muted fine">
-    Enabling ADB is an unauthorized modification of your own device. It may void your warranty, and
-    DJI's terms may allow them to act on your account. Use it only on goggles you own. The software
-    comes without warranty.
-  </p>
+  <p class="small muted fine">{m.disclaimer}</p>
 </section>
 
 <style>
@@ -141,9 +106,8 @@
   .copy { display: grid; gap: 20px; }
   .lede { font-size: 18.5px; color: var(--muted); line-height: 1.55; }
   .cta { gap: 12px; }
-  .art svg { display: block; max-width: 420px; margin-inline: auto; filter: drop-shadow(0 24px 40px var(--hero-glow)); animation: float 6s ease-in-out infinite; }
-  .art :global(.lens) { filter: drop-shadow(0 0 10px var(--hero-glow)); }
-  .art :global(.ring) { transform-box: fill-box; transform-origin: center; animation: pulse 3s ease-in-out infinite; }
+  .art-frame { max-width: 460px; margin-inline: auto; border-radius: 18px; overflow: hidden; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: #000; box-shadow: 0 24px 48px var(--hero-glow); animation: float 6s ease-in-out infinite; }
+  .art-frame img { display: block; width: 100%; height: auto; }
   @keyframes float { 50% { transform: translateY(-8px); } }
   @keyframes pulse { 50% { transform: scale(1.12); opacity: 0.75; } }
   .block { padding-top: 56px; display: grid; gap: 20px; }
@@ -179,7 +143,7 @@
   @media (max-width: 800px) {
     .hero-in { grid-template-columns: 1fr; padding-block: 36px 28px; gap: 24px; }
     .art { order: -1; }
-    .art svg { max-width: 210px; }
+    .art-frame { max-width: 340px; }
     .block { padding-top: 40px; }
     .community { padding: 22px 20px; }
   }
